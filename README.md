@@ -1,8 +1,47 @@
 # MP3Node
 
-Initial standalone sound-effects test for an ESP32-C3 Super Mini and a
-MAX98357A I²S amplifier. On startup it plays one MP3 from LittleFS once and
-then idles. MQTT and controller functionality are not yet implemented.
+MP3Node is an ESP32-C3 Super Mini MP3 player controlled over MQTT. MP3 files
+are stored in LittleFS and played through a MAX98357A I²S amplifier. Wi-Fi,
+MQTT, configuration, reconnection and OTA behavior follow the approach used by
+MQTTControlNode.
+
+## MQTT interface
+
+Where `<host>` is the value in `host.txt`, the node subscribes to:
+
+| Topic | Payload | Action |
+| --- | --- | --- |
+| `<host>/play` | LittleFS MP3 filename, such as `Whistle.mp3` | Stop any current track and play the file |
+| `<host>/stop` | Any payload | Stop the current track |
+| `<host>/volume` | Floating-point gain from `0` to `1` | Set output gain |
+
+The `NodeStatus` module from MQTTControlNode uses a separate MQTT connection
+(`<host>-status`) to publish non-retained health data on connection and every
+60 seconds:
+
+| Topic | Payload |
+| --- | --- |
+| `<host>/UpTime` | Uptime in minutes |
+| `<host>/RSSI` | Wi-Fi signal strength in dBm |
+| `<host>/Status` | `0` = not configured/offline, `1` = connecting, `2` = main MQTT connected |
+| `<host>/Error` | `0` = none, `1` = missing configuration, `2` = LittleFS mount failure, `3` = Wi-Fi setup failure |
+
+Its MQTT Last Will publishes `0` to `<host>/Status` if the status connection
+ends unexpectedly. Startup errors that prevent Wi-Fi configuration are reported
+on the serial monitor, but cannot be published over MQTT.
+
+The old `<host>/nodeStatus` and `<host>/status` topics are no longer published.
+Any retained messages previously published to those topics remain on the broker
+until explicitly cleared.
+
+The MQTT connection retries every 5 seconds and Wi-Fi reconnects every
+10 seconds. The broker address is read from `mqtt.txt` and defaults to
+`192.168.0.2:1883` when the file is missing or invalid.
+Wi-Fi transmit power is set to 7 dBm, matching MQTTControlNode; this may reduce
+range. Change `kWifiTxPower` in `src/main.cpp` if needed.
+The Super Mini's active-low onboard LED on GPIO8 is on while Wi-Fi is connected
+and off otherwise, independently of MQTT. Check the LED pin and polarity if
+using a different board.
 
 ## Wiring
 
@@ -26,16 +65,51 @@ it unconnected for this test (the MAX98357A does not need it).
 1. Open this folder in Visual Studio Code with the PlatformIO extension.
    The environment uses the ESP32-C3 DevKitM-1 board definition for a typical
    4 MB Super Mini; check that it matches your board.
-2. Put your own MP3 at `data/sound.mp3`. To use another name, change
-   `kMp3Path` in `src/main.cpp` to the corresponding absolute LittleFS path.
-   Ensure the file fits in the filesystem partition.
-3. Connect the board by USB, build and upload the firmware using PlatformIO.
-   Use **PlatformIO: Upload Filesystem Image** to upload the contents of
-   `data` to LittleFS. This replaces the existing filesystem contents.
-4. Reset the board to play the file. The serial monitor at 115200 baud reports
-   startup and file errors; native USB serial output may be missed during
-   startup if the monitor connects after reset. Reset again with the monitor
-   open if needed.
+2. Create these local plain-text files in `data`:
 
-Mount or file-open failures leave the node idle without formatting the
-filesystem. Reset to try again. Hardware playback has not yet been verified.
+   | File | Contents |
+   | --- | --- |
+   | `host.txt` | Wi-Fi hostname and MQTT topic root, for example `node2A` |
+   | `ssid.txt` | 2.4 GHz Wi-Fi network name |
+   | `pass.txt` | Wi-Fi password; leave empty for an open network |
+   | `mqtt.txt` | MQTT broker IP, defaulting to `192.168.0.2` |
+
+   The configuration files are ignored by Git and stored unencrypted on the
+   device. Trailing line endings are removed. Place MP3 files such as
+   `data/Whistle.mp3` alongside the configuration files. Uploading the
+   filesystem replaces its existing contents, so include every MP3 that should
+   remain on the node.
+3. Connect the board by USB and build/upload with PlatformIO:
+
+   ```sh
+   pio run
+   pio run -t upload
+   pio run -t uploadfs
+   ```
+
+   In VS Code, use Build, Upload, and Upload Filesystem Image.
+4. Reset the board after uploading configuration or MP3 files.
+
+## Over-the-air updates
+
+After Wi-Fi connects, the node advertises ArduinoOTA at the hostname from
+`host.txt` and is also reachable at `<host>.local`. Set `upload_port` in the
+`esp32-c3-supermini-ota` environment in `platformio.ini` to the node's
+`<host>.local` address or IP address. Select that environment in VS Code and
+use **Upload Filesystem Image OTA** to upload the LittleFS data image,
+including configuration and MP3 files. Use its **Upload** task for firmware.
+The default `esp32-c3-supermini` environment remains configured for USB.
+
+From the command line:
+
+```sh
+pio run -e esp32-c3-supermini-ota -t uploadfsota
+pio run -e esp32-c3-supermini-ota -t upload
+```
+
+The board must already have working firmware and Wi-Fi configuration. If
+`.local` resolution is unavailable, use its IP address as `upload_port`.
+
+The serial monitor at 115200 baud reports mount, configuration, MQTT, MP3,
+and OTA errors. Mount failures leave the node idle without formatting
+LittleFS.

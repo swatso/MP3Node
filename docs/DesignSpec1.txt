@@ -1,0 +1,34 @@
+Requirements Spec for initial version of MP3Node
+================================================
+
+This node is an MP3 Player which stores MP3 files in its own LittleFS storage
+The node is primarity controlled via an MQTT interface, MP3 files are uploaded Over The Air.
+
+The Wifi and MQTT handling should follow the same approach taken in the MQTTControlNode project - refer to project repo.
+The basic Wifi connection details will be held in data files in littleFS (gitnore these files):-
+     host.txt - hostname (use this to set the Wifi hostname and .local address for OTA updates)
+     ssid.txt - WiFi network SSID
+     pass.txt - WiFi network password
+     mqtt.txt - MQTT Broker IP Address (default: 192.168.0.2)
+
+The nodeStatus MQTT interface logic from MQTTControlNode should be implemented in this project.
+
+In addition, add 'Over The Air' update support for code and data files
+
+Implement MP3 playing via a MAX98357A using the same approach tested in branch 'mp3-sound-effects-node'
+
+However, rather than a single test file, the MP3 functionality should be controlled via an
+MQTT interface as follows:-
+
+topic:-
+ root/play   - play MP3 file from littleFS (payload = filename)
+ root/stop   - stop playing MP3 file (if any)
+ root/volume - adjust volume (.setGain) where topic is a floating point gain (0 to 1)
+
+where 'root' is the hostname from 'host.txt' (eg 'node2A')
+
+Please implement the code in the main branch of this repo.
+Update README.md to describe the functionality and implementation, including appropriate details
+from branch 'mp3-sound-effects-node' README file.
+
+Check that the code builds without errors
