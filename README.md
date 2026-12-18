@@ -5,6 +5,9 @@ are stored in LittleFS and played through a MAX98357A I²S amplifier. Wi-Fi,
 MQTT, configuration, reconnection and OTA behavior follow the approach used by
 MQTTControlNode.
 
+With the current partition scheme (4 MB Super Mini), the LittleFS filesystem occupies the available flash space after the firmware and allows approx 1.4MB of MP3 storage.
+Since MP3 requires roughly 1 MB per minute of audio at typical bitrates, the available storage limits the length of playable tracks to around 1-2 minutes total.
+
 ## MQTT interface
 
 Where `<host>` is the value in `host.txt`, the node subscribes to:
