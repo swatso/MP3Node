@@ -11,9 +11,14 @@ Where `<host>` is the value in `host.txt`, the node subscribes to:
 
 | Topic | Payload | Action |
 | --- | --- | --- |
-| `<host>/play` | LittleFS MP3 filename, such as `Whistle.mp3` | Stop any current track and play the file |
-| `<host>/stop` | Any payload | Stop the current track |
-| `<host>/volume` | Floating-point gain from `0` to `1` | Set output gain |
+| `<host>/Play` | LittleFS MP3 filename, such as `Whistle.mp3` | Stop any current track and play the file once |
+| `<host>/Loop` | LittleFS MP3 filename, such as `Whistle.mp3` | Stop any current track and play the file repeatedly |
+| `<host>/Stop` | Any payload | Stop the current track |
+| `<host>/Volume` | Floating-point gain from `0` to `1` | Set output gain |
+
+Topics are case-sensitive. Loop playback continues until a `Stop`, `Play`, or
+another `Loop` command is received. As with `Play`, an invalid or unavailable
+filename stops the current track without starting a replacement.
 
 The `NodeStatus` module from MQTTControlNode uses a separate MQTT connection
 (`<host>-status`) to publish non-retained health data on connection and every

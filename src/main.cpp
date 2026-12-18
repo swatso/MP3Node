@@ -33,8 +33,10 @@ String ssid;
 String password;
 String mqttAddress = "192.168.0.2";
 String playTopic;
+String loopTopic;
 String stopTopic;
 String volumeTopic;
+String loopFilename;
 bool configured = false;
 int nodeError = 0;
 NodeStatus *nodeStatus = nullptr;
@@ -61,6 +63,7 @@ bool readSetting(const char *path, String &value) {
 }
 
 void stopPlayback() {
+  loopFilename = "";
   if (playing) {
     mp3.stop();
     file.close();
@@ -69,7 +72,7 @@ void stopPlayback() {
   }
 }
 
-void startPlayback(const String &payload) {
+void startPlayback(const String &payload, bool repeat = false) {
   stopPlayback();
   String filename = payload;
   filename.trim();
@@ -94,6 +97,9 @@ void startPlayback(const String &payload) {
     return;
   }
   playing = true;
+  if (repeat) {
+    loopFilename = filename;
+  }
   Serial.printf("Playing %s\n", filename.c_str());
 }
 
@@ -124,6 +130,8 @@ void mqttCallback(char *topic, byte *payload, unsigned int length) {
   String topicText(topic);
   if (topicText == playTopic) {
     startPlayback(message);
+  } else if (topicText == loopTopic) {
+    startPlayback(message, true);
   } else if (topicText == stopTopic) {
     stopPlayback();
   } else if (topicText == volumeTopic) {
@@ -192,6 +200,7 @@ Serial.println(ssid);
 Serial.println(password);
 Serial.println(mqttAddress);
   playTopic = host + "/Play";
+  loopTopic = host + "/Loop";
   stopTopic = host + "/Stop";
   volumeTopic = host + "/Volume";
   if (!WiFi.mode(WIFI_STA) ||
@@ -236,9 +245,12 @@ void loop() {
     if (mp3.isRunning()) {
       output.flush();
     }
-    mp3.stop();
-    playing = false;
+    const String repeatFilename = loopFilename;
+    stopPlayback();
     Serial.println("Playback finished");
+    if (!repeatFilename.isEmpty()) {
+      startPlayback(repeatFilename, true);
+    }
   }
 
   if (!configured) {
@@ -272,6 +284,7 @@ void loop() {
       return;
     }
     mqtt.subscribe(playTopic.c_str());
+    mqtt.subscribe(loopTopic.c_str());
     mqtt.subscribe(stopTopic.c_str());
     mqtt.subscribe(volumeTopic.c_str());
   }
