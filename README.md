@@ -7,6 +7,9 @@ MQTTControlNode.
 
 With the current partition scheme (4 MB Super Mini), the LittleFS filesystem occupies the available flash space after the firmware and allows approx 1.4MB of MP3 storage.
 Since MP3 requires roughly 1 MB per minute of audio at typical bitrates, the available storage limits the length of playable tracks to around 1-2 minutes total.
+This node is best suited to short clips such as horns, beeps, or alerts.
+Background ambience is best played by 'looping' a small MP3 file continuously.
+Save files as described in /docs/RecordingSounds.txt.
 
 ## MQTT interface
 
@@ -14,9 +17,14 @@ Where `<host>` is the value in `host.txt`, the node subscribes to:
 
 | Topic | Payload | Action |
 | --- | --- | --- |
-| `<host>/play` | LittleFS MP3 filename, such as `Whistle.mp3` | Stop any current track and play the file |
-| `<host>/stop` | Any payload | Stop the current track |
-| `<host>/volume` | Floating-point gain from `0` to `1` | Set output gain |
+| `<host>/Play` | LittleFS MP3 filename, such as `Whistle.mp3` | Stop any current track and play the file once |
+| `<host>/Loop` | LittleFS MP3 filename, such as `Whistle.mp3` | Stop any current track and play the file repeatedly |
+| `<host>/Stop` | Any payload | Stop the current track |
+| `<host>/Volume` | Floating-point gain from `0` to `1` | Set output gain |
+
+Topics are case-sensitive. Loop playback continues until a `Stop`, `Play`, or
+another `Loop` command is received. As with `Play`, an invalid or unavailable
+filename stops the current track without starting a replacement.
 
 The `NodeStatus` module from MQTTControlNode uses a separate MQTT connection
 (`<host>-status`) to publish non-retained health data on connection and every
@@ -32,10 +40,6 @@ The `NodeStatus` module from MQTTControlNode uses a separate MQTT connection
 Its MQTT Last Will publishes `0` to `<host>/Status` if the status connection
 ends unexpectedly. Startup errors that prevent Wi-Fi configuration are reported
 on the serial monitor, but cannot be published over MQTT.
-
-The old `<host>/nodeStatus` and `<host>/status` topics are no longer published.
-Any retained messages previously published to those topics remain on the broker
-until explicitly cleared.
 
 The MQTT connection retries every 5 seconds and Wi-Fi reconnects every
 10 seconds. The broker address is read from `mqtt.txt` and defaults to
