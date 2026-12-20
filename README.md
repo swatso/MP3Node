@@ -5,6 +5,11 @@ are stored in LittleFS and played through a MAX98357A I²S amplifier. Wi-Fi,
 MQTT, configuration, reconnection and OTA behavior follow the approach used by
 MQTTControlNode.
 
+There is only approx 1.25MB of usable LittleFS storage for MP3 files.
+This node is best suited to short clips such as horns, beeps, or alerts.
+Background ambience is best played by 'looping' a small MP3 file continuously.
+Save files as described in /docs/RecordingSound.txt
+
 ## MQTT interface
 
 Where `<host>` is the value in `host.txt`, the node subscribes to:
@@ -34,10 +39,6 @@ The `NodeStatus` module from MQTTControlNode uses a separate MQTT connection
 Its MQTT Last Will publishes `0` to `<host>/Status` if the status connection
 ends unexpectedly. Startup errors that prevent Wi-Fi configuration are reported
 on the serial monitor, but cannot be published over MQTT.
-
-The old `<host>/nodeStatus` and `<host>/status` topics are no longer published.
-Any retained messages previously published to those topics remain on the broker
-until explicitly cleared.
 
 The MQTT connection retries every 5 seconds and Wi-Fi reconnects every
 10 seconds. The broker address is read from `mqtt.txt` and defaults to

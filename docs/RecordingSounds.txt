@@ -1,0 +1,20 @@
+The simplest method is to use Audacity's Normalize effect.
+
+Open your audio clip in Audacity.
+Press Ctrl+A to select the entire clip.
+Select Effect → Volume and Compression → Normalize.
+Enable Normalize peak amplitude to.
+Enter -3.0 dB.
+Click Apply.
+
+This adjusts the waveform so its highest peak reaches -3 dBFS.
+The normalisation is applied to the audio before exporting, so the resulting MP3 retains approximately that signal level.
+
+Export your MP3 using File → Export Audio.
+Use the following settings:-
+    Sample Rate: 8000 Hz
+    Quality: 145 - 185 kBps
+
+A typical 18s clip takes 38kB of storage
+Theoretical capacity is approx 1.25MB (which would approximate to 100s of sounds)
+
